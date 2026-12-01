@@ -1,0 +1,33 @@
+name: Gerar ISO MacLite
+
+# Rode manualmente: aba Actions -> "Gerar ISO MacLite" -> Run workflow
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Baixar os arquivos do repositório
+        uses: actions/checkout@v4
+
+      - name: Liberar espaço em disco
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h /
+
+      - name: Gerar a ISO (dentro de um Debian 12)
+        run: |
+          docker run --rm --privileged -v "$PWD":/work -w /work debian:bookworm \
+            bash -c "apt-get update && apt-get install -y ca-certificates && bash build-maclike-linux.sh"
+          ls -lh maclite/*.iso
+
+      - name: Disponibilizar a ISO para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: MacLite-ISO
+          path: maclite/live-image-amd64.hybrid.iso
+          compression-level: 0
+          retention-days: 7
